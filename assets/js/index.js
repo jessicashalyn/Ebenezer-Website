@@ -19,7 +19,7 @@ const CONFIG = {
   place: '8.561380,77.968800',
   address: 'No. 93, Church Street, Nazareth, Thoothukudi, Tamil Nadu 628617'
 };
-const FACILITIES = ['AC and Non-AC rooms','King-size beds','Clean bathrooms','Hot water with geysers','Free Wi-Fi','Television','Purified drinking water','24-hour power supply','24-hour water supply','Ample car parking','CCTV surveillance','Spacious outdoor area'];
+const FACILITIES = ['AC and Non-AC rooms','King-size beds','Clean bathrooms','Hot water with geysers','Free Wi-Fi','Purified drinking water','24-hour power supply','24-hour water supply','Ample car parking','CCTV surveillance','Spacious outdoor area'];
 // Pudhu photo: images folder-la pottu, inga oru line add pannunga
 const PHOTOS = [
   ['building.jpg','Front view','Outside'], ['room1.jpg','Bedroom','Rooms'],
@@ -86,9 +86,9 @@ inD.onchange = () => outD.min = inD.value;
 form.onsubmit = e => {
   e.preventDefault();
   const d = new FormData(form);
-  if (d.get('out') <= d.get('in')) { $('#msg').textContent = 'Check-out date must be after check-in date.'; return; }
+  if (`${d.get('out')} ${d.get('outtime')}` <= `${d.get('in')} ${d.get('intime')}`) { $('#msg').textContent = 'Check-out must be after check-in.'; return; }
   $('#msg').textContent = 'Opening WhatsApp. Press send there to finish.';
-  window.open(wa(`Room enquiry\nName: ${d.get('guest')}\nCheck-in: ${d.get('in')}\nCheck-out: ${d.get('out')}\nGuests: ${d.get('count')}\nRoom: ${d.get('room')}`), '_blank');
+  window.open(wa(`Room enquiry\nName: ${d.get('guest')}\nCheck-in: ${d.get('in')} at ${d.get('intime')}\nCheck-out: ${d.get('out')} at ${d.get('outtime')}\nGuests: ${d.get('count')}\nRoom: ${d.get('room')}`), '_blank');
 };
 
 // Map

@@ -52,8 +52,10 @@
   <h2>Send a room enquiry</h2>
   <form id="form">
     <label>Your name<input name="guest" required></label>
-    <label>Check-in<input type="date" name="in" required></label>
-    <label>Check-out<input type="date" name="out" required></label>
+    <label>Check-in date<input type="date" name="in" required></label>
+    <label>Check-in time<input type="time" name="intime" value="12:00" required></label>
+    <label>Check-out date<input type="date" name="out" required></label>
+    <label>Check-out time<input type="time" name="outtime" value="11:00" required></label>
     <label>Guests<input type="number" name="count" min="1" value="2" required></label>
     <label>Room type<select name="room"><option>AC room</option><option>Non-AC room</option></select></label>
     <button class="btn">Send on WhatsApp</button>
