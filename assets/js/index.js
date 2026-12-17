@@ -17,6 +17,7 @@ const CONFIG = {
   phone: '916383051752',
   // Map pin (lat,lng). Thappa irundha Google Maps coordinates inga paste pannunga
   place: '8.561380,77.968800',
+  label: 'Ebenezer Guest House',
   address: 'No. 93, Church Street, Nazareth, Thoothukudi, Tamil Nadu 628617'
 };
 const FACILITIES = ['AC and Non-AC rooms','King-size beds','Clean bathrooms','Hot water with geysers','Free Wi-Fi','Purified drinking water','24-hour power supply','24-hour water supply','Ample car parking','CCTV surveillance','Spacious outdoor area'];
@@ -29,6 +30,7 @@ const PHOTOS = [
 ];
 const $ = s => document.querySelector(s);
 const wa = text => `https://wa.me/${CONFIG.phone}?text=${encodeURIComponent(text)}`;
+const safe = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 $('#call').href = 'tel:+' + CONFIG.phone;
 $('#wa').href = wa('Hello, I would like to enquire about a room at Ebenezer Guest House.');
@@ -93,17 +95,77 @@ form.onsubmit = e => {
 
 // Map
 const q = encodeURIComponent(CONFIG.place);
+const coords = CONFIG.place.split(',').map(Number);
 let satellite = false;
-const loadMap = () => $('#map').src = `https://maps.google.com/maps?q=${q}&z=18&t=${satellite ? 'k' : 'm'}&output=embed`;
-$('#mapType').onclick = e => { satellite = !satellite; e.target.textContent = satellite ? 'Map view' : 'Satellite view'; loadMap(); };
 $('#directions').href = `https://www.google.com/maps/dir/?api=1&destination=${q}`;
 $('#copy').onclick = e => navigator.clipboard.writeText(CONFIG.address).then(() => e.target.textContent = 'Address copied');
-loadMap();
+
+if (window.L && coords.length === 2 && coords.every(Number.isFinite)) {
+  const map = L.map('map', { center: coords, zoom: 17, maxZoom: 19, scrollWheelZoom: false });
+  const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  });
+  const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    maxNativeZoom: 17,
+    attribution: 'Tiles &copy; Esri'
+  });
+  const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    maxNativeZoom: 17,
+    attribution: 'Tiles &copy; Esri'
+  });
+
+  // OpenStreetMap blocks file:// requests without a Referer header; use Esri street tiles locally
+  let streetLayer = location.protocol === 'file:' ? esriStreet : osmLayer;
+  let osmBroken = false;
+  streetLayer.addTo(map);
+  osmLayer.on('tileerror', () => {
+    if (osmBroken || streetLayer !== osmLayer) return;
+    osmBroken = true;
+    streetLayer = esriStreet;
+    if (!satellite) {
+      map.removeLayer(osmLayer);
+      esriStreet.addTo(map);
+    }
+  });
+
+  const pin = L.divIcon({
+    className: 'map-pin',
+    html: '<svg width="32" height="42" viewBox="0 0 32 42" aria-hidden="true"><path d="M16 1C7.7 1 1 7.7 1 16c0 10.6 15 24.5 15 24.5S31 26.6 31 16C31 7.7 24.3 1 16 1z" fill="#d92f5c" stroke="#fff" stroke-width="2.5"/><circle cx="16" cy="16" r="5.5" fill="#fff"/></svg>',
+    iconSize: [32, 42],
+    iconAnchor: [16, 42],
+    popupAnchor: [0, -44],
+    tooltipAnchor: [0, -44]
+  });
+
+  const marker = L.marker(coords, { icon: pin }).addTo(map);
+  marker.bindTooltip(safe(CONFIG.label), {
+    permanent: true,
+    direction: 'top',
+    className: 'map-label'
+  });
+  marker.bindPopup(
+    `<strong>${safe(CONFIG.label)}</strong><br>${safe(CONFIG.address)}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Get directions</a>`
+  );
+
+  $('#mapType').onclick = e => {
+    satellite = !satellite;
+    e.target.textContent = satellite ? 'Map view' : 'Satellite view';
+    map.removeLayer(satellite ? streetLayer : esriSat);
+    (satellite ? esriSat : streetLayer).addTo(map);
+  };
+
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => map.invalidateSize()).observe($('#map'));
+} else {
+  $('#mapType').hidden = true;
+  $('#map').innerHTML = `<p style="padding:24px;color:#12363a">Map preview unavailable offline. <a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Open in Google Maps</a></p>`;
+}
 
 // Guest reviews: unmaiyana guest review WhatsApp-la vandha, inga add pannunga
 // Example format: { name: 'Guest name', stars: 5, text: 'Avanga sonna review' },
 const REVIEWS = [];
-const safe = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 $('#list').innerHTML = REVIEWS.length
   ? REVIEWS.map(r => `<div class="card c1"><p class="stars">${'★'.repeat(r.stars)}</p><p>${safe(r.text)}</p><h3>${safe(r.name)}</h3></div>`).join('')
   : '<p>Stayed with us? Be the first to share a review.</p>';
